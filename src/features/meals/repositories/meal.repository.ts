@@ -2,6 +2,7 @@ import { query, queryOne, execute } from "@/core/db/postgres";
 import slugify from "slugify";
 
 import type { Meal, PersistedMealInput } from "../types/meal.types";
+import { STATIC_MEALS } from "../data/static-meals";
 
 export async function getMeals(): Promise<Meal[]> {
   try {
@@ -9,8 +10,11 @@ export async function getMeals(): Promise<Meal[]> {
       "SELECT id, title, slug, image, summary, instructions, ingredients, category, prep_time, servings, difficulty, calories, creator, creator_email FROM meals ORDER BY created_at DESC"
     );
   } catch (error) {
-    console.error("Failed to fetch meals:", error);
-    return [];
+    console.error(
+      "Failed to fetch meals, falling back to static data:",
+      error instanceof Error ? error.message : error
+    );
+    return STATIC_MEALS;
   }
 }
 
@@ -21,8 +25,11 @@ export async function getMealBySlug(slug: string): Promise<Meal | null> {
       [slug]
     );
   } catch (error) {
-    console.error("Failed to fetch meal by slug:", error);
-    return null;
+    console.error(
+      "Failed to fetch meal by slug, falling back to static data:",
+      error instanceof Error ? error.message : error
+    );
+    return STATIC_MEALS.find((meal) => meal.slug === slug) || null;
   }
 }
 

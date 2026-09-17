@@ -40,12 +40,12 @@ For a production app with persistent user submissions, consider upgrading to Sup
 
 ## For Developers
 
-A full-stack Next.js App Router project built for fast, accessible recipe discovery. Uses SQLite, server actions, TypeScript, and SCSS.
+A full-stack Next.js App Router project built for fast, accessible recipe discovery. Uses Vercel Postgres, server actions, TypeScript, and SCSS.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-149eca?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![SQLite](https://img.shields.io/badge/SQLite-local-003b57?style=flat-square&logo=sqlite&logoColor=white)](https://sqlite.org/)
+[![Postgres](https://img.shields.io/badge/Postgres-Vercel-336791?style=flat-square&logo=postgresql&logoColor=white)](https://vercel.com/storage/postgres)
 
 ### Quick Start (Local Setup)
 
@@ -59,13 +59,20 @@ cd Recipe
 npm install
 ```
 
-#### 2. Set up the database
+#### 2. Configure Postgres
 
-```bash
-node initdb.js
+Create a Postgres database through Vercel Storage, Neon, or another PostgreSQL provider. Copy its connection string into `.env.local`:
+
+```env
+POSTGRES_URL=postgresql://user:password@host:5432/dbname
 ```
 
-This creates a local SQLite database and seeds it with sample recipes.
+Then create the schema and seed the sample recipes:
+
+```bash
+npm run db:migrate
+npm run db:seed
+```
 
 #### 3. Start developing
 
@@ -94,7 +101,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | UI        | React 19                          |
 | Language  | TypeScript 6                      |
 | Styling   | SCSS and Sass modules             |
-| Database  | SQLite with `better-sqlite3`      |
+| Database  | Vercel Postgres                   |
 | Forms     | Server actions and `useFormState` |
 | Utilities | `slugify`, `xss`, `sharp`         |
 
@@ -120,10 +127,11 @@ src/
   features/
     meals/                     Meal actions, components, repository, service, types, utilities, validation
     theme/                     Theme provider, hook, toggle component, and types
-  shared/                      Shared layout, media components, hooks, DB adapter, and common types
+  shared/                      Shared layout, media components, hooks, and common types
+  core/db/                     Postgres adapter, migrations, and seed data
 public/
   images/                      Seed and uploaded recipe images
-initdb.js                      SQLite schema, migrations, and seed data script
+schema.sql                     PostgreSQL schema reference
 ```
 
 ### Data Flow
@@ -136,16 +144,16 @@ flowchart LR
   Validator --> Service[Meal Service]
   Service --> Images[public/images]
   Service --> Repository[Meal Repository]
-  Repository --> DB[(SQLite meals.db)]
+  Repository --> DB[(Vercel Postgres)]
 ```
 
-**Reading Recipes** — The `/meals` page loads all recipes from SQLite and passes them to the search/filter component. Users can search by name, creator, category, or ingredients. Sorting is done client-side with `useDeferredValue` for smooth UX.
+**Reading Recipes** — The `/meals` page loads all recipes from Vercel Postgres and passes them to the search/filter component. Users can search by name, creator, category, or ingredients. Sorting is done client-side with `useDeferredValue` for smooth UX.
 
 **Sharing Recipes** — When a user submits via the form, the `shareMealAction` server action:
 1. Validates all fields (text, email, image, prep time, servings, difficulty, calories)
 2. Sanitizes instructions with `xss` to prevent injection
 3. Saves the image to `public/images`
-4. Inserts the meal into SQLite with a unique slug
+4. Inserts the meal into Vercel Postgres with a unique slug
 5. Triggers ISR revalidation to refresh static pages
 
 **Saving Favorites** — Favorites are stored only in the browser with `localStorage` using `useSyncExternalStore` for optimal re-render performance. No backend required.
@@ -154,11 +162,11 @@ flowchart LR
 
 | Variable             | Purpose                                                                           |
 | -------------------- | --------------------------------------------------------------------------------- |
-| `DATABASE_PATH`      | Path to SQLite database. Defaults to `meals.db` in project root.                  |
+| `POSTGRES_URL`        | PostgreSQL connection string used by the app and database scripts.                |
 | `NEXT_PUBLIC_SITE_URL` | Base URL for sitemap/robots metadata. Defaults to `http://localhost:3000`.       |
 
 Example:
 
 ```bash
-DATABASE_PATH=./meals.db npm run dev
+POSTGRES_URL=postgresql://user:password@host:5432/dbname npm run dev
 ```
