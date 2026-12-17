@@ -39,6 +39,19 @@ describe("meal repository", () => {
     expect(vi.mocked(query).mock.calls[0][0]).not.toContain("creator_email");
   });
 
+  it("returns the second database page with the correct offset", async () => {
+    vi.mocked(queryOne).mockResolvedValueOnce({ filtered: 13, total: 13, quick: 13 });
+    vi.mocked(query).mockResolvedValueOnce([
+      { id: 1, title: "Last recipe", slug: "last-recipe" },
+    ]);
+
+    const result = await getMealsPage({ ...search, search: "", page: 2 });
+
+    expect(result).toMatchObject({ page: 2, totalPages: 2, filtered: 13 });
+    expect(result.meals).toHaveLength(1);
+    expect(vi.mocked(query).mock.calls[0][1]).toEqual(["", "", "all", 12, 12]);
+  });
+
   it("returns explicitly marked filtered offline results after a database failure", async () => {
     vi.mocked(queryOne).mockRejectedValueOnce(new Error("database unavailable"));
     const log = vi.spyOn(console, "error").mockImplementation(() => {});

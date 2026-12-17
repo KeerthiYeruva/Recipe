@@ -4,7 +4,6 @@ import Link from "next/link";
 
 import type { Meal } from "../../types/meal.types";
 import { useFavoriteMealSlugs } from "../../hooks/useFavoriteMealSlugs";
-import { FAVORITE_MEALS_STORAGE_KEY } from "../../utils/favorites";
 import { MealsGrid } from "../MealsGrid/MealsGrid";
 import "./favorites-view.scss";
 
@@ -29,9 +28,9 @@ export function FavoritesView({ meals }: FavoritesViewProps) {
           <Link href="/meals">Explore Meals</Link>
         </div>
       )}
-      <span className="sr-only" aria-live="polite">
-        {favoriteSlugs.length} saved recipes from {FAVORITE_MEALS_STORAGE_KEY}
-      </span>
+      <output className="sr-only" aria-live="polite">
+        {favoriteMeals.length} saved {favoriteMeals.length === 1 ? "recipe" : "recipes"}
+      </output>
     </section>
   );
 }

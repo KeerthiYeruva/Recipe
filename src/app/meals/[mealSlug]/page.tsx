@@ -10,7 +10,10 @@ import { FavoriteButton } from "@/features/meals/components/FavoriteButton/Favor
 import { IngredientTools } from "@/features/meals/components/IngredientTools/IngredientTools";
 import { CookingMode } from "@/features/meals/components/CookingMode/CookingMode";
 import { MealsGrid } from "@/features/meals/components/MealsGrid/MealsGrid";
-import { parseIngredients } from "@/features/meals/utils/meal-formatters";
+import {
+  parseIngredients,
+  parseInstructionSteps,
+} from "@/features/meals/utils/meal-formatters";
 import "./meals-detail.scss";
 
 interface MealsDetailPageProps {
@@ -39,7 +42,9 @@ export async function generateMetadata({
   };
 }
 
-export default async function MealsDetailPage({ params }: Readonly<MealsDetailPageProps>) {
+export default async function MealsDetailPage({
+  params,
+}: Readonly<MealsDetailPageProps>) {
   const { mealSlug } = await params;
   const { meal, offline } = await getMealBySlug(mealSlug);
 
@@ -48,10 +53,7 @@ export default async function MealsDetailPage({ params }: Readonly<MealsDetailPa
   }
 
   const ingredients = parseIngredients(meal.ingredients);
-  const instructionSteps = meal.instructions
-    .split(/\n+/)
-    .map((step) => step.trim())
-    .filter(Boolean);
+  const instructionSteps = parseInstructionSteps(meal.instructions);
   const { meals: allMeals } = await getMeals();
   const relatedMeals = getRelatedMeals(meal, allMeals, 3);
 

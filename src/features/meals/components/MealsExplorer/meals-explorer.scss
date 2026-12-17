@@ -149,6 +149,14 @@
   color: var(--text-secondary);
 }
 
+.meals-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5rem;
+  margin: 2rem auto;
+}
+
 @media (max-width: 768px) {
   .explorer-toolbar {
     flex-direction: column;
@@ -167,13 +175,5 @@
 @media (min-width: 769px) {
   .filters-toggle {
     display: none;
-  }
-
-  .meals-pagination {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 1.5rem;
-    margin: 2rem auto;
   }
 }

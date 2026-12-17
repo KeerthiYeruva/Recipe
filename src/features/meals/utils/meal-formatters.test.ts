@@ -4,6 +4,7 @@ import {
   formatInstructionsAsHtml,
   getSharedIngredientCount,
   parseIngredients,
+  parseInstructionSteps,
 } from "./meal-formatters";
 
 describe("meal formatters", () => {
@@ -21,6 +22,18 @@ describe("meal formatters", () => {
 
   it("formats instruction line breaks as HTML breaks", () => {
     expect(formatInstructionsAsHtml("Step one\nStep two")).toBe("Step one<br/>Step two");
+  });
+
+  it("keeps numbered instruction headings with their descriptions", () => {
+    expect(
+      parseInstructionSteps(
+        "1. Prepare tomatoes:\nSlice them.\n\n2. Season:\nAdd basil.\nAdd salt.\n3. Serve."
+      )
+    ).toEqual([
+      "Prepare tomatoes: Slice them.",
+      "Season: Add basil. Add salt.",
+      "Serve.",
+    ]);
   });
 
   it("counts shared ingredients case-insensitively", () => {
