@@ -48,9 +48,36 @@ describe("validateMealForm", () => {
       expect.arrayContaining([
         "Title is required.",
         "At least one ingredient is required.",
-        "Prep time must be a positive number.",
+        "Prep time must be a whole number between 1 and 2147483647.",
         "Invalid email format.",
         "Image is required.",
+      ])
+    );
+  });
+
+  it("rejects unsupported image types", () => {
+    const result = validateMealForm({
+      ...validMeal(),
+      image: new File(["data"], "file.txt", { type: "text/plain" }),
+    });
+
+    expect(result.errors).toContain("Image must be a JPEG or PNG.");
+  });
+
+  it("rejects values that do not fit the database schema", () => {
+    const result = validateMealForm({
+      ...validMeal(),
+      title: "x".repeat(256),
+      category: "Other",
+      difficulty: "Unknown",
+      servings: "1.5",
+    });
+    expect(result.errors).toEqual(
+      expect.arrayContaining([
+        "Title, creator name, and email must each be 255 characters or fewer.",
+        "Choose a valid category.",
+        "Choose a valid difficulty.",
+        "Servings must be a whole number between 1 and 2147483647.",
       ])
     );
   });

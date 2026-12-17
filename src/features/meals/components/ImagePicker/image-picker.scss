@@ -8,26 +8,10 @@
 
 .image-picker {
   .input {
-    display: none;
-  }
-
-  .button {
     align-self: center;
-    border: 1px solid var(--border-strong);
-    padding: 0.8rem 1.2rem;
-    background: var(--surface-soft);
-    color: var(--text-primary);
-    border-radius: 999px;
-    cursor: pointer;
+    max-width: 100%;
     font: inherit;
-    font-weight: 800;
-    transition: background 0.3s ease;
   }
-}
-
-.image-picker .button:hover,
-.image-picker .button:focus {
-  background: var(--surface-strong);
 }
 
 .preview {
@@ -42,7 +26,10 @@
   text-align: center;
   color: var(--text-muted);
   position: relative;
-  transition: all 0.3s ease;
+  transition:
+    border-color 0.3s ease,
+    background-color 0.3s ease,
+    color 0.3s ease;
   overflow: hidden;
 
   .image-container {

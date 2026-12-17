@@ -1,5 +1,8 @@
 # Migration Guide: SQLite to Vercel Postgres
 
+> Historical migration notes: details below may be outdated. See [README.md](./README.md)
+> for the current Postgres and Blob configuration and production behavior.
+
 This guide walks you through migrating the Recipe app from local SQLite to Vercel Postgres.
 
 ## Table of Contents

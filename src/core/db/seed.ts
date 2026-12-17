@@ -1,8 +1,8 @@
 /**
  * Migration script to seed initial meals data to Postgres
- * 
+ *
  * Usage: npx tsx src/core/db/seed.ts
- * 
+ *
  * This script reads initial meal data and inserts it into the Postgres database.
  * Run this after creating the meals table.
  */
@@ -114,9 +114,8 @@ async function seed() {
   console.log("🌱 Seeding meals...");
 
   for (const meal of seedMeals) {
-    try {
-      await execute(
-        `
+    await execute(
+      `
         INSERT INTO meals (
           title, slug, image, summary, instructions, ingredients,
           category, prep_time, servings, difficulty, calories, creator, creator_email
@@ -124,29 +123,29 @@ async function seed() {
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
         ON CONFLICT (slug) DO NOTHING
         `,
-        [
-          meal.title,
-          meal.slug,
-          meal.image,
-          meal.summary,
-          meal.instructions,
-          meal.ingredients,
-          meal.category,
-          meal.prep_time,
-          meal.servings,
-          meal.difficulty,
-          meal.calories,
-          meal.creator,
-          meal.creator_email,
-        ]
-      );
-      console.log(`✓ Seeded: ${meal.title}`);
-    } catch (error) {
-      console.error(`✗ Failed to seed ${meal.title}:`, error);
-    }
+      [
+        meal.title,
+        meal.slug,
+        meal.image,
+        meal.summary,
+        meal.instructions,
+        meal.ingredients,
+        meal.category,
+        meal.prep_time,
+        meal.servings,
+        meal.difficulty,
+        meal.calories,
+        meal.creator,
+        meal.creator_email,
+      ]
+    );
+    console.log(`✓ Seeded: ${meal.title}`);
   }
 
   console.log("✓ Seeding complete");
 }
 
-seed().catch(console.error);
+seed().catch((error: unknown) => {
+  console.error("Seeding failed:", error);
+  process.exitCode = 1;
+});

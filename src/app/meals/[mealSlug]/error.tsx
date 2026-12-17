@@ -3,7 +3,6 @@
 import Link from "next/link";
 
 export default function MealDetailError({
-  error,
   reset,
 }: {
   error: Error & { digest?: string };
@@ -13,7 +12,7 @@ export default function MealDetailError({
     <div className="status-shell">
       <span className="eyebrow">Recipe unavailable</span>
       <h1>We couldn&apos;t load this recipe just now.</h1>
-      <p>{error.message}</p>
+      <p>Please try again shortly.</p>
       <div className="status-actions">
         <button onClick={reset} className="button-primary" type="button">
           Try Again

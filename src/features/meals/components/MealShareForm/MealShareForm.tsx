@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 
 import { shareMealAction } from "../../actions/share-meal.action";
 import { ImagePicker } from "../ImagePicker/ImagePicker";
@@ -11,7 +11,7 @@ import { MEAL_CATEGORIES, MEAL_DIFFICULTIES } from "../../constants/meal.constan
 const initialState: FormState = { status: "", errors: [] };
 
 export function MealShareForm() {
-  const [state, formAction] = useFormState(shareMealAction, initialState);
+  const [state, formAction] = useActionState(shareMealAction, initialState);
 
   return (
     <form className="form" action={formAction}>

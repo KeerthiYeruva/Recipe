@@ -1,159 +1,75 @@
-"use client";
+import Link from "next/link";
 
-import { useState } from "react";
-
-import { useToast } from "@/shared/components/ui/ToastProvider/ToastProvider";
 import type { Meal } from "../../types/meal.types";
+import type { MealSearch } from "../../repositories/meal.repository";
 import {
   MEAL_CATEGORIES,
   MEAL_QUICK_FILTERS,
   MEAL_SORT_OPTIONS,
-  type MealQuickFilter,
-  type MealSortOption,
 } from "../../constants/meal.constants";
 import { MealsGrid } from "../MealsGrid/MealsGrid";
-import { useMealsExplorer } from "../../hooks/useMealsExplorer";
 import "./meals-explorer.scss";
 
 interface MealsExplorerProps {
-  meals: Meal[];
-  initialCategory?: string;
+  readonly meals: Meal[];
+  readonly search: MealSearch;
+  readonly filtered: number;
+  readonly page: number;
+  readonly totalPages: number;
 }
 
-export function MealsExplorer({ meals, initialCategory }: MealsExplorerProps) {
-  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
-  const { showToast } = useToast();
-  const {
-    filteredMeals,
-    hasActiveFilters,
-    clearFilters,
-    searchTerm,
-    setSearchTerm,
-    selectedCategory,
-    setSelectedCategory,
-    quickFilter,
-    setQuickFilter,
-    sortBy,
-    setSortBy,
-  } = useMealsExplorer({ meals, initialCategory });
-
-  const selectedQuickFilter = MEAL_QUICK_FILTERS.find(
-    (filter) => filter.value === quickFilter
-  );
-  const activeFilters = [
-    searchTerm.trim() ? { key: "search", label: `Search: ${searchTerm.trim()}` } : null,
-    selectedCategory !== "All"
-      ? { key: "category", label: `Category: ${selectedCategory}` }
-      : null,
-    selectedQuickFilter ? { key: "quick", label: selectedQuickFilter.label } : null,
-  ].filter(
-    (value): value is { key: "search" | "category" | "quick"; label: string } =>
-      value !== null
-  );
-
-  const handleClearFilters = () => {
-    clearFilters();
-    showToast("Filters cleared", "success");
-  };
-
-  const removeFilter = (key: "search" | "category" | "quick") => {
-    if (key === "search") {
-      setSearchTerm("");
-      return;
-    }
-
-    if (key === "quick") {
-      setQuickFilter("all");
-      return;
-    }
-
-    setSelectedCategory("All");
-  };
+export function MealsExplorer({
+  meals,
+  search,
+  filtered,
+  page,
+  totalPages,
+}: MealsExplorerProps) {
+  function pageUrl(nextPage: number) {
+    const params = new URLSearchParams({
+      search: search.search,
+      category: search.category,
+      quick: search.quick,
+      sort: search.sort,
+      page: String(nextPage),
+    });
+    return `/meals?${params}`;
+  }
 
   return (
     <section className="meals-explorer" aria-label="Find recipes">
       <div className="explorer-toolbar">
-        <div>
-          <p className="result-count" aria-live="polite">
-            Showing <strong>{filteredMeals.length}</strong> of{" "}
-            <strong>{meals.length}</strong> recipes
-          </p>
-          <p className="result-subcopy">
-            Search, filter by category, or sort without leaving the page.
-          </p>
-        </div>
-        <div className="explorer-toolbar__actions">
-          <button
-            type="button"
-            className="filters-toggle"
-            aria-expanded={isFiltersOpen}
-            aria-controls="meals-filter-panel"
-            onClick={() => setIsFiltersOpen((currentState) => !currentState)}
-          >
-            {isFiltersOpen ? "Hide filters" : "Show filters"}
-          </button>
-          {hasActiveFilters ? (
-            <button type="button" className="clear-filters" onClick={handleClearFilters}>
-              Clear filters
-            </button>
-          ) : null}
-        </div>
+        <p className="result-count" aria-live="polite">
+          Showing <strong>{meals.length}</strong> of <strong>{filtered}</strong> matching
+          recipes
+        </p>
+        <Link className="clear-filters" href="/meals">
+          Clear filters
+        </Link>
       </div>
-
-      <div className="quick-filters" aria-label="Quick recipe filters">
-        {MEAL_QUICK_FILTERS.map((filter) => (
-          <button
-            type="button"
-            key={filter.value}
-            className={quickFilter === filter.value ? "is-active" : ""}
-            aria-pressed={quickFilter === filter.value}
-            onClick={() =>
-              setQuickFilter((currentFilter: MealQuickFilter) =>
-                currentFilter === filter.value ? "all" : filter.value
-              )
-            }
-          >
-            {filter.label}
-          </button>
-        ))}
-      </div>
-
-      <div
-        id="meals-filter-panel"
-        className={`explorer-controls${isFiltersOpen ? " is-open" : ""}`}
-      >
+      <form className="explorer-controls" action="/meals" method="get">
         <div className="control-field search-field">
           <label htmlFor="meal-search">Search recipes</label>
           <input
             id="meal-search"
+            name="search"
             type="search"
+            defaultValue={search.search}
             placeholder="Search by name, creator, or ingredient"
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
           />
         </div>
         <div className="control-field">
           <label htmlFor="meal-category">Category</label>
-          <select
-            id="meal-category"
-            value={selectedCategory}
-            onChange={(event) => setSelectedCategory(event.target.value)}
-          >
+          <select id="meal-category" name="category" defaultValue={search.category}>
             <option value="All">All</option>
             {MEAL_CATEGORIES.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
+              <option key={category}>{category}</option>
             ))}
           </select>
         </div>
         <div className="control-field">
           <label htmlFor="meal-sort">Sort</label>
-          <select
-            id="meal-sort"
-            value={sortBy}
-            onChange={(event) => setSortBy(event.target.value as MealSortOption)}
-          >
+          <select id="meal-sort" name="sort" defaultValue={search.sort}>
             {MEAL_SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -161,39 +77,43 @@ export function MealsExplorer({ meals, initialCategory }: MealsExplorerProps) {
             ))}
           </select>
         </div>
-      </div>
-
-      {activeFilters.length > 0 ? (
-        <ul className="active-filters" aria-label="Active filters">
-          {activeFilters.map((filter) => (
-            <li key={filter.key}>
-              <button type="button" onClick={() => removeFilter(filter.key)}>
+        <div className="control-field">
+          <label htmlFor="meal-quick">Quick filter</label>
+          <select id="meal-quick" name="quick" defaultValue={search.quick}>
+            <option value="all">All recipes</option>
+            {MEAL_QUICK_FILTERS.map((filter) => (
+              <option key={filter.value} value={filter.value}>
                 {filter.label}
-                <span aria-hidden="true">x</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button className="button-primary" type="submit">
+          Apply filters
+        </button>
+      </form>
 
-      {filteredMeals.length > 0 ? (
-        <MealsGrid meals={filteredMeals} />
+      {meals.length > 0 ? (
+        <MealsGrid meals={meals} />
       ) : (
         <div className="empty-results">
           <h2>No recipes matched this search</h2>
           <p>
             Try a broader term or remove a filter to bring more dishes back into view.
           </p>
-          {hasActiveFilters ? (
-            <button
-              type="button"
-              className="button-secondary"
-              onClick={handleClearFilters}
-            >
-              Clear filters
-            </button>
-          ) : null}
+          <Link className="button-secondary" href="/meals">
+            Clear filters
+          </Link>
         </div>
+      )}
+      {totalPages > 1 && (
+        <nav className="meals-pagination" aria-label="Recipe pages">
+          {page > 1 && <Link href={pageUrl(page - 1)}>Previous</Link>}
+          <span>
+            Page {page} of {totalPages}
+          </span>
+          {page < totalPages && <Link href={pageUrl(page + 1)}>Next</Link>}
+        </nav>
       )}
     </section>
   );

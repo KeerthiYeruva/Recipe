@@ -1,10 +1,13 @@
 import Link from "next/link";
 
 import { getMeals } from "@/features/meals/repositories/meal.repository";
+import { OfflineNotice } from "@/features/meals/components/OfflineNotice/OfflineNotice";
 import "./community-page.scss";
 
+export const dynamic = "force-dynamic";
+
 const CommunityPage = async () => {
-  const meals = await getMeals();
+  const { meals, offline } = await getMeals();
   const contributors = Array.from(
     meals.reduce((creatorMap, meal) => {
       const existingCreator = creatorMap.get(meal.creator);
@@ -40,6 +43,7 @@ const CommunityPage = async () => {
 
   return (
     <>
+      {offline && <OfflineNotice />}
       <header className="header-c">
         <h1>
           Built by people who cook, test, and <span className="highlight-c">share</span>

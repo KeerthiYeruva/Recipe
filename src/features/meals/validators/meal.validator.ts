@@ -1,4 +1,5 @@
 import type { CreateMealInput, MealFormInput } from "../types/meal.types";
+import { MEAL_CATEGORIES, MEAL_DIFFICULTIES } from "../constants/meal.constants";
 
 interface MealValidationResult {
   data?: CreateMealInput;
@@ -19,17 +20,17 @@ export function validateMealForm(meal: MealFormInput): MealValidationResult {
   const difficulty = getRequiredText(meal.difficulty, "Difficulty is required.", errors);
   const prepTime = getRequiredPositiveNumber(
     meal.prep_time,
-    "Prep time must be a positive number.",
+    "Prep time must be a whole number between 1 and 2147483647.",
     errors
   );
   const servings = getRequiredPositiveNumber(
     meal.servings,
-    "Servings must be a positive number.",
+    "Servings must be a whole number between 1 and 2147483647.",
     errors
   );
   const calories = getRequiredPositiveNumber(
     meal.calories,
-    "Calories must be a positive number.",
+    "Calories must be a whole number between 1 and 2147483647.",
     errors
   );
   const creator = getRequiredText(meal.creator, "Creator name is required.", errors);
@@ -42,9 +43,25 @@ export function validateMealForm(meal: MealFormInput): MealValidationResult {
   if (creatorEmail && !isValidEmail(creatorEmail)) {
     errors.push("Invalid email format.");
   }
+  if (title.length > 255 || creator.length > 255 || creatorEmail.length > 255) {
+    errors.push("Title, creator name, and email must each be 255 characters or fewer.");
+  }
+  if (category && !MEAL_CATEGORIES.some((item) => item === category)) {
+    errors.push("Choose a valid category.");
+  }
+  if (difficulty && !MEAL_DIFFICULTIES.some((item) => item === difficulty)) {
+    errors.push("Choose a valid difficulty.");
+  }
 
   if (!(meal.image instanceof File) || meal.image.size === 0) {
     errors.push("Image is required.");
+  } else {
+    if (!["image/jpeg", "image/png"].includes(meal.image.type)) {
+      errors.push("Image must be a JPEG or PNG.");
+    }
+    if (meal.image.size > 4 * 1024 * 1024) {
+      errors.push("Image must be 4 MB or smaller.");
+    }
   }
 
   if (errors.length > 0 || !(meal.image instanceof File)) {
@@ -115,7 +132,7 @@ function getRequiredPositiveNumber(
 ): number {
   const numberValue = typeof value === "string" ? Number(value) : Number.NaN;
 
-  if (!Number.isFinite(numberValue) || numberValue <= 0) {
+  if (!Number.isInteger(numberValue) || numberValue <= 0 || numberValue > 2147483647) {
     errors.push(message);
     return 0;
   }

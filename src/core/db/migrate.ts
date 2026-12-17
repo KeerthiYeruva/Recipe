@@ -1,30 +1,33 @@
-/**
- * Database Migration Runner
- * Creates the meals table schema in Postgres
- * 
- * Usage: npx tsx src/core/db/migrate.ts
- */
-
 import "dotenv/config";
-import { execute } from "./postgres";
-import { createMealsTableSQL } from "./migrations";
+import { execute, queryOne } from "./postgres";
+import { migrations } from "./migrations";
 
 async function runMigrations() {
-  console.log("🔄 Running database migrations...");
-  
-  try {
-    // Create meals table and indexes
-    await execute(createMealsTableSQL);
-    console.log("✓ Meals table created successfully");
-  } catch (error: any) {
-    // If table already exists, that's fine (42P07 is "already exists")
-    if (error.code === "42P07") {
-      console.log("✓ Meals table already exists");
-    } else {
-      console.error("❌ Migration failed:", error.message);
-      process.exit(1);
+  await execute(`CREATE TABLE IF NOT EXISTS recipe_schema_migrations (
+    version INTEGER PRIMARY KEY,
+    applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`);
+
+  for (const migration of migrations) {
+    const applied = await queryOne<{ version: number }>(
+      "SELECT version FROM recipe_schema_migrations WHERE version = $1",
+      [migration.version]
+    );
+    if (applied) continue;
+
+    for (const statement of migration.statements) {
+      await execute(statement);
     }
+    await execute(
+      "INSERT INTO recipe_schema_migrations (version) VALUES ($1) ON CONFLICT DO NOTHING",
+      [migration.version]
+    );
+    console.log(`Applied database migration ${migration.version}`);
   }
+  console.log("Database migrations complete");
 }
 
-runMigrations();
+runMigrations().catch((error: unknown) => {
+  console.error("Database migration failed:", error);
+  process.exitCode = 1;
+});

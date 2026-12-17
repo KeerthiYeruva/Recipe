@@ -18,7 +18,6 @@ const meals: Meal[] = [
     difficulty: "Easy",
     calories: 320,
     creator: "Keerthi",
-    creator_email: "keerthi@example.com",
   },
   {
     id: 2,
@@ -34,7 +33,6 @@ const meals: Meal[] = [
     difficulty: "Easy",
     calories: 180,
     creator: "Ranga",
-    creator_email: "ranga@example.com",
   },
 ];
 

@@ -1,17 +1,5 @@
-/**
- * Optional: Vercel Blob Image Service
- * 
- * Use this if you want to store images in Vercel Blob instead of public/images.
- * This provides persistent storage across Vercel deployments.
- * 
- * Installation:
- * npm install @vercel/blob
- * 
- * Environment Variable:
- * BLOB_READ_WRITE_TOKEN=your_token_from_vercel_dashboard
- */
-
 import { put, del } from "@vercel/blob";
+import sharp from "sharp";
 import slugify from "slugify";
 
 export interface UploadedImage {
@@ -24,15 +12,26 @@ export async function uploadMealImage(
   mealTitle: string
 ): Promise<UploadedImage> {
   try {
-    // Create unique filename
-    const timestamp = Date.now();
-    const extension = file.name.split(".").pop();
-    const filename = `${slugify(mealTitle, { lower: true })}-${timestamp}.${extension}`;
+    const source = Buffer.from(await file.arrayBuffer());
+    const image = sharp(source, { limitInputPixels: 40_000_000 });
+    const metadata = await image.metadata();
+    if (!["jpeg", "png"].includes(metadata.format ?? "")) {
+      throw new Error("Image content must be JPEG or PNG.");
+    }
+    const data = await image
+      .rotate()
+      .resize(2400, 2400, {
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp()
+      .toBuffer();
+    const filename = `${slugify(mealTitle, { lower: true, strict: true }).slice(0, 100) || "recipe"}.webp`;
 
-    // Upload to Vercel Blob
-    const blob = await put(`meals/${filename}`, file, {
+    const blob = await put(`meals/${filename}`, data, {
       access: "public",
-      addRandomSuffix: false,
+      addRandomSuffix: true,
+      contentType: "image/webp",
     });
 
     return {
@@ -53,20 +52,3 @@ export async function deleteMealImage(blobPathname: string): Promise<void> {
     throw new Error("Failed to delete meal image");
   }
 }
-
-/**
- * Usage in meal.service.ts:
- * 
- * import { uploadMealImage } from "@/core/blob/image.service";
- * 
- * export async function saveMeal(meal: CreateMealInput): Promise<void> {
- *   const safeInstructions = xss(meal.instructions);
- *   const { url } = await uploadMealImage(meal.image, meal.title);
- * 
- *   await createMeal({
- *     ...meal,
- *     instructions: safeInstructions,
- *     image: url,
- *   });
- * }
- */

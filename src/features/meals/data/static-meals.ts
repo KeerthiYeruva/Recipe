@@ -27,7 +27,6 @@ export const STATIC_MEALS: Meal[] = [
     difficulty: "Easy",
     calories: 220,
     creator: "Offline Fallback Data",
-    creator_email: "monika_jain@example.com",
   },
   {
     id: -2,
@@ -59,7 +58,6 @@ export const STATIC_MEALS: Meal[] = [
     difficulty: "Medium",
     calories: 340,
     creator: "Offline Fallback Data",
-    creator_email: "chefhealthy@example.com",
   },
   {
     id: -3,
@@ -85,6 +83,5 @@ export const STATIC_MEALS: Meal[] = [
     difficulty: "Easy",
     calories: 280,
     creator: "Offline Fallback Data",
-    creator_email: "chefhealthy@example.com",
   },
 ];

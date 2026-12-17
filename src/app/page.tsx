@@ -3,6 +3,7 @@ import Link from "next/link";
 import "./page.scss";
 import { ImageSlideshow } from "@/shared/components/media/ImageSlideshow/ImageSlideshow";
 import { getMeals } from "@/features/meals/repositories/meal.repository";
+import { OfflineNotice } from "@/features/meals/components/OfflineNotice/OfflineNotice";
 import {
   getMealCategorySummaries,
   getQuickestPrepTime,
@@ -17,13 +18,16 @@ const categoryDescriptions: Record<string, string> = {
   Drinks: "Quick and refreshing drink ideas.",
 };
 
+export const dynamic = "force-dynamic";
+
 const Home = async () => {
-  const meals = await getMeals();
+  const { meals, offline } = await getMeals();
   const categories = getMealCategorySummaries(meals);
   const quickestPrepTime = getQuickestPrepTime(meals);
 
   return (
     <div className="home-page">
+      {offline && <OfflineNotice />}
       <header className="home-hero page-shell">
         <div className="home-hero__content">
           <h1>Quick and Delicious Recipes for Busy Days</h1>

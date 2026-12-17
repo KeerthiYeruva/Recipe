@@ -17,7 +17,6 @@ const createMeal = (overrides: Partial<Meal>): Meal => ({
   difficulty: "Easy",
   calories: 250,
   creator: "Recipe Team",
-  creator_email: "recipes@example.com",
   ...overrides,
 });
 

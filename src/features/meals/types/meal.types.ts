@@ -12,7 +12,6 @@ export interface Meal {
   difficulty: string;
   calories: number;
   creator: string;
-  creator_email: string;
 }
 
 export interface MealFormInput {

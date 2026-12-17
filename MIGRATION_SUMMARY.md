@@ -1,5 +1,8 @@
 # SQLite to Vercel Postgres Migration - Complete
 
+> Historical migration notes: details below may be outdated. For the current setup,
+> submission behavior, and recovery guidance, see [README.md](./README.md).
+
 This document summarizes the migration completed to move the Recipe app from SQLite to Vercel Postgres.
 
 ## What Was Changed

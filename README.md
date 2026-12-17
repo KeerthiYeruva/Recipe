@@ -32,9 +32,8 @@ The app works on Vercel's free tier:
 
 - **Favorites** are saved in your browser, so they work without a backend database
 - **Browsing** recipes works with the seeded database
-- **New submissions** are accepted but not persisted (due to serverless filesystem limitations)
-
-For a production app with persistent user submissions, consider upgrading to Supabase, Neon, Turso, or S3-compatible storage.
+- **New submissions** require a configured public Vercel Blob store and Postgres.
+- When Postgres is unavailable, the app clearly labels its limited offline recipes.
 
 ---
 
@@ -44,7 +43,7 @@ A full-stack Next.js App Router project built for fast, accessible recipe discov
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-149eca?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Postgres](https://img.shields.io/badge/Postgres-Vercel-336791?style=flat-square&logo=postgresql&logoColor=white)](https://vercel.com/storage/postgres)
 
 ### Quick Start (Local Setup)
@@ -65,9 +64,13 @@ Create a Postgres database through Vercel Storage, Neon, or another PostgreSQL p
 
 ```env
 POSTGRES_URL=postgresql://user:password@host:5432/dbname
+BLOB_READ_WRITE_TOKEN=your_vercel_blob_token
 ```
 
-Then create the schema and seed the sample recipes:
+Use a pooled Neon-compatible connection and a public Vercel Blob store. The Blob token is
+required to submit recipes locally and must also be configured in each Vercel environment.
+Without it, submissions fail rather than report success. Then create the schema and seed
+the sample recipes:
 
 ```bash
 npm run db:migrate
@@ -99,10 +102,10 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | --------- | --------------------------------- |
 | Framework | Next.js 16 App Router             |
 | UI        | React 19                          |
-| Language  | TypeScript 6                      |
+| Language  | TypeScript 7 (TypeScript 6 API for lint tooling) |
 | Styling   | SCSS and Sass modules             |
 | Database  | Vercel Postgres                   |
-| Forms     | Server actions and `useFormState` |
+| Forms     | Server actions and `useActionState` |
 | Utilities | `slugify`, `xss`, `sharp`         |
 
 ### Routes
@@ -130,7 +133,7 @@ src/
   shared/                      Shared layout, media components, hooks, and common types
   core/db/                     Postgres adapter, migrations, and seed data
 public/
-  images/                      Seed and uploaded recipe images
+  images/                      Seed recipe images
 schema.sql                     PostgreSQL schema reference
 ```
 
@@ -142,19 +145,19 @@ flowchart LR
   Components --> Action[shareMealAction]
   Action --> Validator[Meal Validator]
   Validator --> Service[Meal Service]
-  Service --> Images[public/images]
+  Service --> Images[Vercel Blob]
   Service --> Repository[Meal Repository]
   Repository --> DB[(Vercel Postgres)]
 ```
 
-**Reading Recipes** — The `/meals` page loads all recipes from Vercel Postgres and passes them to the search/filter component. Users can search by name, creator, category, or ingredients. Sorting is done client-side with `useDeferredValue` for smooth UX.
+**Reading Recipes** — The `/meals` page searches, filters, sorts, and paginates recipes in Postgres. Recipe detail pages are rendered on request. Public reads exclude creator email addresses. If the database is unavailable, a clearly labeled limited offline collection is shown; the sitemap returns an error rather than publishing an incomplete list. Home, community, favorites, and related recipes still load the full collection and may need separate aggregation or pagination as the dataset grows.
 
 **Sharing Recipes** — When a user submits via the form, the `shareMealAction` server action:
 1. Validates all fields (text, email, image, prep time, servings, difficulty, calories)
 2. Sanitizes instructions with `xss` to prevent injection
-3. Saves the image to `public/images`
+3. Validates and converts the image to WebP and uploads it to Vercel Blob
 4. Inserts the meal into Vercel Postgres with a unique slug
-5. Triggers ISR revalidation to refresh static pages
+5. Shows the saved recipe on dynamically rendered pages
 
 **Saving Favorites** — Favorites are stored only in the browser with `localStorage` using `useSyncExternalStore` for optimal re-render performance. No backend required.
 
@@ -163,6 +166,7 @@ flowchart LR
 | Variable             | Purpose                                                                           |
 | -------------------- | --------------------------------------------------------------------------------- |
 | `POSTGRES_URL`        | PostgreSQL connection string used by the app and database scripts.                |
+| `BLOB_READ_WRITE_TOKEN` | Read/write token for a public Vercel Blob store; required for submissions.      |
 | `NEXT_PUBLIC_SITE_URL` | Base URL for sitemap/robots metadata. Defaults to `http://localhost:3000`.       |
 
 Example:
@@ -170,3 +174,18 @@ Example:
 ```bash
 POSTGRES_URL=postgresql://user:password@host:5432/dbname npm run dev
 ```
+
+### Database operations and recovery
+
+`npm run db:migrate` records applied versions in `recipe_schema_migrations`. The initial
+migration uses `CREATE ... IF NOT EXISTS` to support the existing schema; verify an older
+database matches `schema.sql` before baselining. Add new, ordered, idempotent migrations
+instead of changing an applied version. A failed migration can leave some statements
+applied; fix the failure and rerun it. `npm run db:seed` stops and exits nonzero on errors.
+
+Before deploying schema changes, verify the database provider's backup and retention
+settings and test restoring to a **separate** database. Back up the Blob store separately;
+database backups do not contain uploaded images. Record the recovery procedure and test it
+periodically. If a database write fails after an image upload, the server logs its Blob
+pathname for reconciliation. The image is intentionally retained because a lost database
+response may mean the write committed; check database references before deleting it.

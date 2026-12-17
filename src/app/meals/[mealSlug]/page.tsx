@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
-import { getMealBySlug } from "@/features/meals/repositories/meal.repository";
-import { getMeals } from "@/features/meals/repositories/meal.repository";
+import { getMealBySlug, getMeals } from "@/features/meals/repositories/meal.repository";
+import { OfflineNotice } from "@/features/meals/components/OfflineNotice/OfflineNotice";
 import { getRelatedMeals } from "@/features/meals/services/relatedMeals.service";
 import { FavoriteButton } from "@/features/meals/components/FavoriteButton/FavoriteButton";
 import { IngredientTools } from "@/features/meals/components/IngredientTools/IngredientTools";
@@ -19,21 +19,13 @@ interface MealsDetailPageProps {
   }>;
 }
 
-export const dynamicParams = false;
-
-export async function generateStaticParams() {
-  const meals = await getMeals();
-
-  return meals.map((meal) => ({
-    mealSlug: meal.slug,
-  }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
 }: MealsDetailPageProps): Promise<Metadata> {
   const { mealSlug } = await params;
-  const meal = await getMealBySlug(mealSlug);
+  const { meal } = await getMealBySlug(mealSlug);
 
   if (!meal) {
     return {
@@ -47,9 +39,9 @@ export async function generateMetadata({
   };
 }
 
-export default async function MealsDetailPage({ params }: MealsDetailPageProps) {
+export default async function MealsDetailPage({ params }: Readonly<MealsDetailPageProps>) {
   const { mealSlug } = await params;
-  const meal = await getMealBySlug(mealSlug);
+  const { meal, offline } = await getMealBySlug(mealSlug);
 
   if (!meal) {
     notFound();
@@ -60,11 +52,12 @@ export default async function MealsDetailPage({ params }: MealsDetailPageProps) 
     .split(/\n+/)
     .map((step) => step.trim())
     .filter(Boolean);
-  const allMeals = await getMeals();
+  const { meals: allMeals } = await getMeals();
   const relatedMeals = getRelatedMeals(meal, allMeals, 3);
 
   return (
     <div className="recipe-detail">
+      {offline && <OfflineNotice />}
       <div className="back-button-container page-shell">
         <nav aria-label="Breadcrumb" className="breadcrumbs">
           <Link href="/">Home</Link>

@@ -1,12 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { saveMeal } from "../services/meal.service";
 import { validateMealForm } from "../validators/meal.validator";
 import type { MealFormInput } from "../types/meal.types";
 import type { FormState } from "@/shared/types/form.types";
-
-const isVercelDeployment = Boolean(process.env.VERCEL);
 
 export async function shareMealAction(
   _previousState: FormState,
@@ -33,32 +30,21 @@ export async function shareMealAction(
     return { status: "error", errors: validation.errors };
   }
 
-  if (isVercelDeployment) {
-    return {
-      status: "success",
-      errors: [],
-      message:
-        "Demo submission received. On Vercel, recipes are not saved permanently because this app uses local SQLite and file uploads.",
-    };
-  }
-
   try {
     await saveMeal(validation.data);
-    
-    if (!isVercelDeployment) {
-      revalidatePath("/meals");
-      revalidatePath("/");
-    }
 
     return {
       status: "success",
       errors: [],
       message: "Recipe shared successfully! Thank you for contributing.",
     };
-  } catch {
+  } catch (error) {
+    console.error("Failed to share recipe:", error);
     return {
       status: "error",
-      errors: ["An unexpected error occurred while saving the meal."],
+      errors: [
+        "We could not confirm that your recipe was saved. Please check the recipe list before retrying.",
+      ],
     };
   }
 }
